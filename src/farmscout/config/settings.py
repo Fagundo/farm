@@ -68,6 +68,15 @@ class LLMSettings:
 
 
 @dataclass(frozen=True)
+class ResearchSettings:
+    """How the research stage trades depth for breadth."""
+    mode: str = "quick"              # quick: key facts only; full: every field, deeper digging
+    top: int = 60                    # best-scoring candidates to research per run
+    searches_per_property: int = 2   # web searches per property in quick and status modes
+    workers: int = 4                 # properties researched at the same time
+
+
+@dataclass(frozen=True)
 class FetchSettings:
     user_agent: str
     respect_robots: bool
@@ -96,6 +105,7 @@ class Settings:
     business_uses: BusinessUseCatalog = field(default_factory=lambda: BusinessUseCatalog(DEFAULT_BUSINESS_USES))
     rentcast: RentCastSettings = RentCastSettings()
     redfin_csv_dir: Path = Path("data/inbox")
+    research: ResearchSettings = ResearchSettings()
     source_path: Path | None = field(default=None, compare=False)
 
     @property
@@ -162,5 +172,6 @@ class Settings:
                 max_pages_per_state=int(raw.get("rentcast", {}).get("max_pages_per_state", 2)),
             ),
             redfin_csv_dir=Path(raw.get("inbox", {}).get("redfin_csv_dir", "data/inbox")),
+            research=ResearchSettings(**raw.get("research", {})),
             source_path=source_path,
         )

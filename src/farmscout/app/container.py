@@ -68,7 +68,10 @@ def build_query_builder(settings: Settings, seed: int | None = None) -> QueryBui
             return None
         return settings.drive_model.minutes(county.lat, county.lon, settings.home,
                                             road_factor=county.road_factor, adjust_min=county.adjust_min)
-    return QueryBuilder(settings.search, settings.hard_filters.max_price_usd, seed, distance)
+    # Only weight places by distance when closeness to home actually counts toward the score.
+    favor_home = settings.weights.get("home_proximity", 0) > 0
+    return QueryBuilder(settings.search, settings.hard_filters.max_price_usd, seed,
+                        distance if favor_home else None)
 
 
 @dataclass(frozen=True)
@@ -191,7 +194,8 @@ def build_research_stage(
         if llm is None:
             log.warning("Skipping research: ANTHROPIC_API_KEY not set")
             return None
-        researcher = ClaudeResearcher(llm, mode)
+        searches = None if mode == "full" else settings.research.searches_per_property
+        researcher = ClaudeResearcher(llm, mode, searches)
     return ResearchStage(researcher, build_enricher(settings), build_engine(settings),
                          SqliteCandidateRepository(db_path), policy, selector)
 

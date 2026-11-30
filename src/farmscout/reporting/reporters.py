@@ -54,7 +54,7 @@ class CsvReporter(Reporter):
 
 
 class MarkdownReporter(Reporter):
-    def __init__(self, out_dir: Path, shortlist_threshold: float, top_n: int = 25) -> None:
+    def __init__(self, out_dir: Path, shortlist_threshold: float, top_n: int = 75) -> None:
         self._dir = out_dir
         self._threshold = shortlist_threshold
         self._top = top_n

@@ -14,13 +14,13 @@ on:
     inputs:
       limit:
         description: Max properties to evaluate
-        default: "40"
+        default: "120"
       sources:
         description: "Comma list: claude, portals, rentcast, redfin_csv, brave, seeds"
         default: "claude,portals,rentcast,redfin_csv,seeds"
       research_top:
         description: How many top candidates to research (0 to skip)
-        default: "15"
+        default: "60"
       refresh:
         description: Re-score properties already seen
         type: boolean
@@ -38,7 +38,7 @@ concurrency:
 jobs:
   scout:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -53,7 +53,7 @@ jobs:
           BRAVE_API_KEY: ${{ secrets.BRAVE_API_KEY }}
           RENTCAST_API_KEY: ${{ secrets.RENTCAST_API_KEY }}
           SOURCES: ${{ inputs.sources || 'claude,portals,rentcast,redfin_csv,seeds' }}
-          LIMIT: ${{ inputs.limit || '40' }}
+          LIMIT: ${{ inputs.limit || '120' }}
           REFRESH: ${{ inputs.refresh && '--refresh' || '' }}
         run: |
           if [ -z "$ANTHROPIC_API_KEY$RENTCAST_API_KEY" ]; then
@@ -72,10 +72,10 @@ jobs:
           farmscout research --mode status --top 200 --max-age-days 3 | tee -a run.log
 
       - name: Research top candidates
-        # Fills zoning, water, floodplain and building details from county records and other sites.
+        # Quick pass (config [research]): status, price, zoning, setting and water for many candidates.
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-          RESEARCH_TOP: ${{ inputs.research_top || '15' }}
+          RESEARCH_TOP: ${{ inputs.research_top || '60' }}
         if: ${{ inputs.research_top != '0' }}
         run: farmscout research --top "$RESEARCH_TOP" | tee -a run.log
 

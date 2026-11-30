@@ -69,3 +69,32 @@ def test_site_uses_canonical_link(tmp_path, settings, enricher):
     from farmscout.reporting.site import site_payload
     ev = build_engine(settings).evaluate(enricher.enrich(facts(canonical_url="https://good.example/listing")))
     assert site_payload([ev], set(), 55)["candidates"][0]["canonical_url"] == "https://good.example/listing"
+
+
+def test_quick_mode_uses_short_prompt_and_search_cap():
+    from farmscout.research.claude_researcher import QUICK_SYSTEM
+    llm = ScriptedLLM([json.dumps({"updates": {"listing_status": "active"}, "notes": "", "sources": []})])
+    r = ClaudeResearcher(llm, "quick", max_searches=2).research(facts(), [])
+    assert r.updates["listing_status"] == "active"
+    assert llm.calls[0][0] == QUICK_SYSTEM and llm.max_searches == 2
+
+
+def test_research_settings_default_to_quick_and_wide(settings):
+    assert settings.research.mode == "quick" and settings.research.top >= 50
+    assert settings.research.workers > 1 and settings.research.searches_per_property <= 3
+
+
+def test_stage_researches_in_parallel(tmp_path, settings, enricher):
+    import threading
+    items = [facts(url=f"https://ex.com/{i}") for i in range(6)]
+    repo, engine = _repo_with(tmp_path, settings, enricher, *items)
+    threads, barrier = set(), threading.Barrier(3, timeout=5)
+
+    class Slow:
+        def research(self, f, q):
+            threads.add(threading.get_ident())
+            barrier.wait()  # only passes if three calls are in flight at once
+            return ResearchResult(f.url, {"listing_status": "active"}, "", [])
+
+    s = ResearchStage(Slow(), enricher, engine, repo, ResearchPolicy(top_n=3, workers=3)).run()
+    assert s.researched == 3 and len(threads) == 3

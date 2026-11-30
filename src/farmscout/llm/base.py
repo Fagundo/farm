@@ -22,10 +22,12 @@ class LLMClient(ABC):
         *,
         web_search: bool = False,
         allowed_domains: Sequence[str] = (),
+        max_searches: int | None = None,
     ) -> str:
         """Return the model's final text answer.
 
         ``allowed_domains`` restricts web search results to those sites (e.g. zillow.com).
+        ``max_searches`` caps web searches for this call (default: the client's setting).
         """
 
 

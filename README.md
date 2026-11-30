@@ -20,7 +20,8 @@ farmscout run --sources rentcast,redfin_csv   # just the listing feeds
 farmscout evaluate https://...      # score one listing and print every rule's verdict
 farmscout verify                    # check every link opens its property; catch "sold"/"pending" pages
 farmscout research --mode status --top 200 --max-age-days 3   # re-confirm status, price, working link
-farmscout research --top 15         # research the best candidates (status, links, zoning, water...)
+farmscout research                  # quick research on the top 60 (status, link, zoning, setting, water)
+farmscout research --mode full --top 10   # deep research: county, flood, water-rights, permit records
 farmscout report                    # rebuild reports and site/index.html from the database
 farmscout import data/run-2026-11-20.json   # score facts gathered by hand
 ```
@@ -84,7 +85,7 @@ prices and statuses. Every scheduled run therefore:
 2. **`farmscout research --mode status`** has Claude re-confirm status and price for every candidate not
    checked in 3 days, broken links first, and swap in a working MLS-mirror link (pnwresidences.com,
    coldwellbankerhomes.com, windermere.com...) that shows the current status and MLS number.
-3. Full research on the top candidates, then a second `verify` to check any new links.
+3. Quick research on the top candidates (config `[research]`: 60 at a time, 2 searches each, 4 in parallel), then a second `verify` to check any new links.
 
 The page shows a link-health chip on each property, and always offers **Find on Zillow** and
 **Search the web** links built from the address as a fallback.
@@ -111,7 +112,7 @@ Three workflows live in `.github/workflows/`:
 | Workflow | When | What it does |
 | --- | --- | --- |
 | `ci.yml` (Tests) | Every push and PR | Runs `pytest` |
-| `scout.yml` (Scout properties) | Mondays 15:17 UTC, a Redfin CSV pushed to `data/inbox/`, or **Run workflow** by hand | Searches, scores, researches the top 15, commits `data/farmscout.sqlite` and `reports/` back to `main`, then publishes the page |
+| `scout.yml` (Scout properties) | Mondays 15:17 UTC, a Redfin CSV pushed to `data/inbox/`, or **Run workflow** by hand | Searches, scores, quick-researches the top 60, commits `data/farmscout.sqlite` and `reports/` back to `main`, then publishes the page |
 | `pages.yml` (Publish page) | After each scout run, on pushes that touch `data/`, `config/` or the page template, or by hand | Runs `farmscout report` and deploys `site/` to GitHub Pages |
 
 One-time setup:
