@@ -1,16 +1,16 @@
 # farmscout criteria — the single place to tune what counts as a good property.
 # Target: agriculture plus a small hospitality business (event venue, restaurant / farm-to-table,
 # or spa with sauna) in a quiet, secluded setting. Pacific Northwest, <= $1M.
-# Area: WA and OR, most of Idaho, western Montana and far northern California,
-# scored to favor places close to Seattle.
+# Area: WA, OR, most of Idaho, western Montana, far northern California and Colorado.
+# No limit on distance from Seattle, and distance from Seattle doesn't affect the score.
 
 [hard_filters]
 max_price_usd = 1_000_000
 min_acres = 5
 max_acres = 160
-allowed_states = ["WA", "OR", "ID", "MT", "CA"]
-# Farther than this from home (Seattle) is out of range.
-max_drive_minutes_to_home = 690
+allowed_states = ["WA", "OR", "ID", "MT", "CA", "CO"]
+# Farther than this from home (Seattle) is out of range. Unset = no limit.
+# max_drive_minutes_to_home = 690
 # Listings with an unknown price/acreage/county are kept but flagged "verify".
 keep_unknowns = true
 
@@ -52,6 +52,22 @@ lon = -116.2023
 name = "Missoula"
 lat = 46.8721
 lon = -113.9940
+[[metros]]
+name = "Denver"
+lat = 39.7392
+lon = -104.9903
+[[metros]]
+name = "Colorado Springs"
+lat = 38.8339
+lon = -104.8214
+[[metros]]
+name = "Grand Junction"
+lat = 39.0639
+lon = -108.5506
+[[metros]]
+name = "Durango"
+lat = 37.2753
+lon = -107.8801
 [[metros]]
 name = "Sacramento"
 lat = 38.5816
@@ -121,7 +137,7 @@ zoning_patterns = ['resort', 'recreation', 'tourist']
 [weights]
 business_pathway = 30
 seclusion = 10         # secluded beats highway frontage (relaxation)
-home_proximity = 20
+home_proximity = 0     # 0 = Seattle distance doesn't count; raise to favor places near Seattle
 existing_approved_use = 15
 water_supply = 10
 plunge_water = 10
@@ -147,8 +163,8 @@ shortlist_threshold = 55
 [search]
 # Each run picks a random sample of (property type x place) combinations, so successive weekly
 # runs cover the grid. Each query is one Claude call with up to web_search_max_uses searches.
-max_queries = 150
-max_portal_queries = 90
+max_queries = 240
+max_portal_queries = 140
 results_per_query = 20
 property_types = [
   "winery with acreage for sale",
@@ -189,8 +205,8 @@ property_types = [
   "nursery or flower farm with house for sale",
   "guest ranch or farm stay with cabins for sale",
 ]
-# Places to search. Each run samples (property type x place) combinations weighted toward places
-# close to home, so Seattle-area places come up far more often than Montana or California.
+# Places to search. Each run samples (property type x place) combinations. Sampling is weighted
+# toward places close to home only when weights.home_proximity > 0; otherwise every place is equal.
 places = [
   { name = "Skagit County WA", state = "WA", county = "Skagit" },
   { name = "Snohomish County WA", state = "WA", county = "Snohomish" },
@@ -244,6 +260,34 @@ places = [
   { name = "Redding CA", state = "CA", county = "Shasta" },
   { name = "Humboldt County CA", state = "CA", county = "Humboldt" },
   { name = "Trinity County CA", state = "CA", county = "Trinity" },
+  { name = "Boulder County CO", state = "CO", county = "Boulder" },
+  { name = "Fort Collins Larimer County CO", state = "CO", county = "Larimer" },
+  { name = "Estes Park CO", state = "CO", county = "Larimer" },
+  { name = "Weld County CO", state = "CO", county = "Weld" },
+  { name = "Elbert County CO", state = "CO", county = "Elbert" },
+  { name = "Douglas County CO", state = "CO", county = "Douglas" },
+  { name = "Evergreen Conifer CO", state = "CO", county = "Jefferson" },
+  { name = "Woodland Park Teller County CO", state = "CO", county = "Teller" },
+  { name = "Colorado Springs area CO", state = "CO", county = "El Paso" },
+  { name = "Pueblo County CO", state = "CO", county = "Pueblo" },
+  { name = "Wet Mountain Valley Westcliffe CO", state = "CO", county = "Custer" },
+  { name = "Canon City Florence CO", state = "CO", county = "Fremont" },
+  { name = "Salida Buena Vista CO", state = "CO", county = "Chaffee" },
+  { name = "San Luis Valley CO", state = "CO", county = "Alamosa" },
+  { name = "Crestone Saguache County CO", state = "CO", county = "Saguache" },
+  { name = "Steamboat Springs CO", state = "CO", county = "Routt" },
+  { name = "Grand County Granby CO", state = "CO", county = "Grand" },
+  { name = "Roaring Fork Valley Carbondale CO", state = "CO", county = "Garfield" },
+  { name = "Eagle County CO", state = "CO", county = "Eagle" },
+  { name = "Paonia North Fork Valley CO", state = "CO", county = "Delta" },
+  { name = "Grand Junction Palisade CO", state = "CO", county = "Mesa" },
+  { name = "Montrose CO", state = "CO", county = "Montrose" },
+  { name = "Ridgway Ouray CO", state = "CO", county = "Ouray" },
+  { name = "Gunnison Crested Butte CO", state = "CO", county = "Gunnison" },
+  { name = "Durango CO", state = "CO", county = "La Plata" },
+  { name = "Pagosa Springs CO", state = "CO", county = "Archuleta" },
+  { name = "Mancos Cortez CO", state = "CO", county = "Montezuma" },
+  { name = "Trinidad CO", state = "CO", county = "Las Animas" },
 ]
 # "portals" source: Claude web search restricted to these sites (finds their indexed
 # listing pages through search; never crawls the sites themselves).
@@ -286,6 +330,8 @@ name = "Western Montana"
 lat = 47.4
 lon = -114.3
 radius = 100
+[[rentcast.areas]]
+state = "CO"
 [[rentcast.areas]]
 name = "Far northern California"
 lat = 41.1

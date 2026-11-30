@@ -266,7 +266,7 @@ footer { color: var(--muted); font-size: 13px; }
 
   function intro() {
     var d = new Date(DATA.generated);
-    $("intro").textContent = "Properties in Washington, Oregon, Idaho, western Montana and far northern California that could hold a farm plus a small business (an event venue, a restaurant or farm-to-table dinners, or a spa with sauna) in a quiet setting, scored 0–100 with closeness to Seattle weighted heavily. Updated " +
+    $("intro").textContent = "Properties in Washington, Oregon, Idaho, western Montana, far northern California and Colorado that could hold a farm plus a small business (an event venue, a restaurant or farm-to-table dinners, or a spa with sauna) in a quiet setting, scored 0–100. Updated " +
       d.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }) + ".";
     var ok = rows.filter(function (r) { return !r.disqualified; });
     var short = ok.filter(function (r) { return r.score >= DATA.threshold; });
@@ -279,7 +279,7 @@ footer { color: var(--muted); font-size: 13px; }
       [ok.filter(function (r) { return r.listing_status === "active"; }).length, "confirmed still for sale"],
       [median ? "$" + Math.round(median / 1000) + "k" : "–", "median asking price"]
     ].map(function (t) { return '<div class="tile"><b>' + esc(t[0]) + "</b><span>" + esc(t[1]) + "</span></div>"; }).join("");
-    $("footer").innerHTML = "Scores reward zoning or existing permits that allow at least one of an event venue, a restaurant or a spa/sauna (30 pts, whichever fits best), closeness to Seattle (20), an operating venue, restaurant, spa or winery (15), a secluded setting rather than highway frontage (10), water rights, a creek or river for a cold plunge, " +
+    $("footer").innerHTML = "Scores reward zoning or existing permits that allow at least one of an event venue, a restaurant or a spa/sauna (30 pts, whichever fits best), an operating venue, restaurant, spa or winery (15), a secluded setting rather than highway frontage (10), water rights, a creek or river for a cold plunge, " +
       "a city within reach for guests, big outbuildings, a commercial kitchen, a second home and road access. Missing details score zero and appear under <i>To verify</i>. " +
       "Vacant land is scored on zoning and build readiness (power, water, septic, access) instead of buildings, must be zoned for the use, and must leave room in the budget to build. Drive times are estimates. Listings are as advertised; confirm zoning with the county before relying on a score. Each run checks that every link opens its property and re-confirms that it is still for sale. If a link fails, use Find on Zillow or Search the web. Stars are saved in this browser only.";
   }

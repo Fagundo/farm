@@ -108,11 +108,21 @@ def test_home_proximity_favors_seattle(settings, enricher):
     assert _by_id(far)["home_proximity"].status is Status.PARTIAL
 
 
-def test_too_far_from_home_is_out(settings, enricher):
-    ev = build_engine(settings).evaluate(enricher.enrich(facts(state="MT", county="Gallatin", price_usd=500_000)))
-    assert not ev.disqualified or any("from Seattle" in r for r in ev.red_flags)
+def test_no_distance_limit_by_default(settings, enricher):
     far = facts(state="CA", county="Shasta", latitude=36.0, longitude=-119.0)
-    assert build_engine(settings).evaluate(enricher.enrich(far)).disqualified
+    assert not build_engine(settings).evaluate(enricher.enrich(far)).disqualified
+
+
+def test_too_far_from_home_is_out_when_limit_set(settings, enricher):
+    from dataclasses import replace
+    capped = replace(settings, hard_filters=replace(settings.hard_filters, max_drive_minutes_to_home=690))
+    far = facts(state="CA", county="Shasta", latitude=36.0, longitude=-119.0)
+    assert build_engine(capped).evaluate(enricher.enrich(far)).disqualified
+
+
+def test_colorado_in_range(settings, enricher):
+    ev = build_engine(settings).evaluate(enricher.enrich(facts(state="CO", county="Chaffee")))
+    assert not ev.disqualified
 
 
 def test_idaho_in_range(settings, enricher):
@@ -120,11 +130,19 @@ def test_idaho_in_range(settings, enricher):
     assert not ev.disqualified
 
 
-def test_query_sampling_favors_places_near_home(settings):
+def test_query_sampling_favors_places_near_home_when_proximity_counts(settings):
+    from dataclasses import replace
     from farmscout.app.container import build_query_builder
+    weighted = replace(settings, weights={**settings.weights, "home_proximity": 20})
     near = far = 0
     for seed in range(20):
-        for q in build_query_builder(settings, seed=seed).build():
+        for q in build_query_builder(weighted, seed=seed).build():
             near += " WA " in q
             far += " MT " in q or " CA " in q
     assert near > 5 * far > 0
+
+
+def test_query_sampling_is_even_without_home_proximity(settings):
+    from farmscout.app.container import build_query_builder
+    co = sum(" CO " in q for seed in range(10) for q in build_query_builder(settings, seed=seed).build())
+    assert co > 0
