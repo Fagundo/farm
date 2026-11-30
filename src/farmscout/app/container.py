@@ -194,7 +194,8 @@ def build_research_stage(
         if llm is None:
             log.warning("Skipping research: ANTHROPIC_API_KEY not set")
             return None
-        researcher = ClaudeResearcher(llm, mode)
+        searches = None if mode == "full" else settings.research.searches_per_property
+        researcher = ClaudeResearcher(llm, mode, searches)
     return ResearchStage(researcher, build_enricher(settings), build_engine(settings),
                          SqliteCandidateRepository(db_path), policy, selector)
 

@@ -50,8 +50,10 @@ class ScriptedLLM(LLMClient):
         self.replies = list(replies)
         self.calls: list[tuple[str, str, bool]] = []
 
-    def complete(self, system: str, user: str, *, web_search: bool = False, allowed_domains=()) -> str:
+    def complete(self, system: str, user: str, *, web_search: bool = False, allowed_domains=(),
+                 max_searches=None) -> str:
         self.calls.append((system, user, web_search))
+        self.max_searches = max_searches
         self.domains = list(allowed_domains)
         return self.replies.pop(0)
 

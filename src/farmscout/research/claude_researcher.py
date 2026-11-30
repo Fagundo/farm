@@ -59,6 +59,30 @@ FIELDS = (
 )
 
 
+QUICK_SYSTEM = """You take a quick look at one rural property for a buyer who wants a small farm \
+plus a small hospitality business (event venue, restaurant / farm-to-table, or spa with sauna) \
+in a quiet setting. Spend at most a couple of web searches: the address or MLS number on a \
+brokerage or MLS mirror page, and the county zoning if it shows up quickly. Don't dig through \
+assessor, water-rights, permit or flood records.
+
+Fill only what you find quickly: listing status, current price, a working listing link, acres, \
+county, zoning, existing business uses, whether it is secluded or roadside, and water (well, \
+water rights, creek/river/pond). Only report what a source states; never guess; null if not found.
+
+Respond with ONLY this JSON object:
+{
+  "updates": {
+    "listing_status": "active"|"pending"|"sold"|"off_market"|null,
+    "price_usd": int|null, "canonical_url": str|null,
+    "acres": float|null, "county": str|null, "state": str|null, "city": str|null,
+    "zoning": str|null, "existing_uses": [str], "has_well": bool|null, "has_water_rights": bool|null,
+    "water_features": [str], "setting": "secluded"|"roadside"|null
+  },
+  "notes": str,          // one sentence: the most useful thing a buyer should know
+  "sources": [str]
+}"""
+
+
 STATUS_SYSTEM = """You check whether one real-estate listing is still for sale. Use web search on the \
 address and MLS number across MLS mirror and brokerage sites (pnwresidences.com, \
 coldwellbankerhomes.com, windermere.com, *.realgeeks.com, *.evrealestate.com, redfin.com, \
@@ -77,12 +101,23 @@ Respond with ONLY this JSON object:
 }"""
 
 
+PROMPTS = {"full": SYSTEM, "quick": QUICK_SYSTEM, "status": STATUS_SYSTEM}
+
+
 class ClaudeResearcher(PropertyResearcher):
-    def __init__(self, llm: LLMClient, mode: str = "full") -> None:
-        if mode not in {"full", "status"}:
-            raise ValueError("mode must be 'full' or 'status'")
+    """Researches one property with Claude + web search.
+
+    Modes: ``full`` fills every field with deep digging; ``quick`` gets the key facts with a
+    couple of searches; ``status`` only confirms for-sale status, price and link.
+    ``max_searches`` caps searches per property (``None`` = the client's default).
+    """
+
+    def __init__(self, llm: LLMClient, mode: str = "full", max_searches: int | None = None) -> None:
+        if mode not in PROMPTS:
+            raise ValueError(f"mode must be one of {sorted(PROMPTS)}")
         self._llm = llm
         self.mode = mode
+        self._max_searches = max_searches
 
     def research(self, facts: PropertyFacts, open_questions: list[str]) -> ResearchResult | None:
         known = {k: getattr(facts, k) for k in FIELDS}
@@ -94,8 +129,8 @@ class ClaudeResearcher(PropertyResearcher):
         )
         if self.mode == "status":
             user += f"\n\nCurrent link status: {facts.link_status or 'not checked'}."
-        system = STATUS_SYSTEM if self.mode == "status" else SYSTEM
-        data = parse_json_payload(self._llm.complete(system, user, web_search=True))
+        reply = self._llm.complete(PROMPTS[self.mode], user, web_search=True, max_searches=self._max_searches)
+        data = parse_json_payload(reply)
         if not isinstance(data, dict):
             return None
         updates = data.get("updates") or {}

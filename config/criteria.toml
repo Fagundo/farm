@@ -338,6 +338,15 @@ lat = 41.1
 lon = -122.6
 radius = 100
 
+[research]
+# Research checks top candidates on the web. "quick" gets the key facts (status, price, link,
+# zoning, setting, water) with a couple of searches each, so many more properties get covered;
+# "full" digs through county, flood, water-rights and permit records for every field.
+mode = "quick"
+top = 60
+searches_per_property = 2   # quick and status modes; full uses [llm] web_search_max_uses
+workers = 4                 # properties researched at the same time
+
 [inbox]
 # Drop Redfin "Download All" CSV exports here.
 redfin_csv_dir = "data/inbox"

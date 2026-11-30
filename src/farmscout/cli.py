@@ -43,12 +43,15 @@ def _parser() -> argparse.ArgumentParser:
     imp.add_argument("file", type=Path)
 
     rs = sub.add_parser("research", help="Research top candidates to confirm status and fill gaps")
-    rs.add_argument("--top", type=int, default=20, help="How many of the best candidates to research")
+    rs.add_argument("--top", type=int, default=None,
+                    help="How many of the best candidates to research (default: [research] top)")
     rs.add_argument("--max-age-days", type=int, default=14, help="Re-research after this many days")
     rs.add_argument("--include-disqualified", action="store_true")
     rs.add_argument("--from-file", type=Path, help="Apply saved findings (JSON) instead of live research")
-    rs.add_argument("--mode", choices=["full", "status"], default="full",
-                    help="full: fill every gap; status: only confirm for-sale status, price and link")
+    rs.add_argument("--mode", choices=["quick", "full", "status"], default=None,
+                    help="quick: key facts, few searches; full: fill every gap; status: only confirm "
+                         "for-sale status, price and link (default: [research] mode)")
+    rs.add_argument("--workers", type=int, default=None, help="Research this many at once")
 
     sub.add_parser("verify", help="Check every candidate's link loads this property; catch sold/pending")
 
@@ -95,7 +98,9 @@ def main(argv: list[str] | None = None) -> int:
     elif args.cmd == "research":
         stage = build_research_stage(
             settings, db_path=args.db, from_file=args.from_file,
-            policy=ResearchPolicy(args.top, args.max_age_days, args.include_disqualified), mode=args.mode)
+            policy=ResearchPolicy(args.top or settings.research.top, args.max_age_days,
+                                  args.include_disqualified, args.workers or settings.research.workers),
+            mode=args.mode or settings.research.mode)
         if stage is not None:
             r = stage.run()
             print(f"Researched {r.researched} of {r.considered}; {r.changed_status} status changes.")

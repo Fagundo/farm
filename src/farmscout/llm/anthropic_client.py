@@ -39,7 +39,8 @@ class AnthropicClient(LLMClient):
         self._retries = retries
 
     def complete(
-        self, system: str, user: str, *, web_search: bool = False, allowed_domains: Sequence[str] = ()
+        self, system: str, user: str, *, web_search: bool = False, allowed_domains: Sequence[str] = (),
+        max_searches: int | None = None,
     ) -> str:
         body: dict = {
             "model": self._model,
@@ -48,7 +49,7 @@ class AnthropicClient(LLMClient):
             "messages": [{"role": "user", "content": user}],
         }
         if web_search:
-            tool = {"type": WEB_SEARCH_TOOL_TYPE, "name": "web_search", "max_uses": self._max_uses}
+            tool = {"type": WEB_SEARCH_TOOL_TYPE, "name": "web_search", "max_uses": max_searches or self._max_uses}
             if allowed_domains:
                 tool["allowed_domains"] = list(allowed_domains)
             body["tools"] = [tool]

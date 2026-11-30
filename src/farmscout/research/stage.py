@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta, timezone
 
@@ -23,6 +24,7 @@ class ResearchPolicy:
     top_n: int = 20                 # research the best-scoring N candidates...
     max_age_days: int = 14          # ...that haven't been researched in this many days
     include_disqualified: bool = False
+    workers: int = 1                # properties researched at the same time
 
 
 @dataclass
@@ -77,13 +79,11 @@ class ResearchStage:
                        key=lambda e: (e.facts.link_status in NEEDS_FIX,
                                       e.facts.is_land and not e.facts.zoning, e.score), reverse=True)
         queue = [e for e in queue if self._due(e)][: self._policy.top_n]
-        for ev in queue:
-            summary.considered += 1
-            try:
-                result = self._researcher.research(ev.facts, ev.to_verify)
-            except Exception as exc:  # noqa: BLE001 — one failure must not stop the stage
-                log.warning("research failed for %s: %s", ev.facts.url, exc)
-                continue
+        summary.considered = len(queue)
+        # Research runs in parallel (network-bound); re-scoring and saving stay on this thread.
+        with ThreadPoolExecutor(max_workers=max(1, self._policy.workers)) as pool:
+            results = list(pool.map(self._research_one, queue))
+        for ev, result in zip(queue, results):
             if result is None:
                 continue
             stamp = "status_checked_at" if self._status_mode else "researched_at"
@@ -99,3 +99,10 @@ class ResearchStage:
                 summary.score_changes.append((facts.url, ev.score, -1 if new.disqualified else new.score))
             log.info("researched %5.1f -> %5.1f %s", ev.score, new.score, facts.url)
         return summary
+
+    def _research_one(self, ev: Evaluation):
+        try:
+            return self._researcher.research(ev.facts, ev.to_verify)
+        except Exception as exc:  # noqa: BLE001 — one failure must not stop the stage
+            log.warning("research failed for %s: %s", ev.facts.url, exc)
+            return None
